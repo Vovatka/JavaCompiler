@@ -1,0 +1,29 @@
+class Main {
+    public static void main() {
+        Fib f;
+        int i;
+        f = new Fib();
+        i = 0;
+        while (i < 8) {
+            System.out.println(f.fib(i));
+            i = i + 1;
+        }
+        System.out.println(f.fib(24));
+        System.out.println(f.isEven(10));
+    }
+}
+
+class Fib {
+    public int fib(int n) {
+        int res;
+        if (n < 2)
+            res = n;
+        else
+            res = this.fib(n - 1) + this.fib(n - 2);
+        return res;
+    }
+
+    public bool isEven(int n) {
+        return n % 2 == 0;
+    }
+}
