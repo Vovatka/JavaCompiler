@@ -32,7 +32,7 @@
 
 
 /**
- ** \file /home/wowatka/workdir/MRA/JavaCompiler/parser.hpp
+ ** \file /home/vovatka/workdir/JavaCompiler/parser.hpp
  ** Define the yy::parser class.
  */
 
@@ -42,10 +42,10 @@
 // especially those whose name start with YY_ or yy_.  They are
 // private implementation details that can be changed or removed.
 
-#ifndef YY_YY_HOME_WOWATKA_WORKDIR_MRA_JAVACOMPILER_PARSER_HPP_INCLUDED
-# define YY_YY_HOME_WOWATKA_WORKDIR_MRA_JAVACOMPILER_PARSER_HPP_INCLUDED
+#ifndef YY_YY_HOME_VOVATKA_WORKDIR_JAVACOMPILER_PARSER_HPP_INCLUDED
+# define YY_YY_HOME_VOVATKA_WORKDIR_JAVACOMPILER_PARSER_HPP_INCLUDED
 // "%code requires" blocks.
-#line 11 "/home/wowatka/workdir/MRA/JavaCompiler/parser.y"
+#line 11 "/home/vovatka/workdir/JavaCompiler/parser.y"
 
     #include <string>
     #include <iostream>
@@ -54,7 +54,7 @@
     class Scanner;
     class Driver;
 
-#line 58 "/home/wowatka/workdir/MRA/JavaCompiler/parser.hpp"
+#line 58 "/home/vovatka/workdir/JavaCompiler/parser.hpp"
 
 # include <cassert>
 # include <cstdlib> // std::abort
@@ -194,7 +194,7 @@
 #endif
 
 namespace yy {
-#line 198 "/home/wowatka/workdir/MRA/JavaCompiler/parser.hpp"
+#line 198 "/home/vovatka/workdir/JavaCompiler/parser.hpp"
 
 
 
@@ -2672,9 +2672,9 @@ switch (yykind)
 
 
 } // yy
-#line 2676 "/home/wowatka/workdir/MRA/JavaCompiler/parser.hpp"
+#line 2676 "/home/vovatka/workdir/JavaCompiler/parser.hpp"
 
 
 
 
-#endif // !YY_YY_HOME_WOWATKA_WORKDIR_MRA_JAVACOMPILER_PARSER_HPP_INCLUDED
+#endif // !YY_YY_HOME_VOVATKA_WORKDIR_JAVACOMPILER_PARSER_HPP_INCLUDED
