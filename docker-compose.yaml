@@ -1,0 +1,13 @@
+services:
+  minijava:
+    build: .
+    image: minijava-ext
+    tty: true
+    stdin_open: true
+    init: true            
+    volumes:
+      - ./scripts:/app/scripts
+      - ./examples:/app/examples
+    environment:
+      PROGRAM: examples/fib.minijava
+      EXT: scripts/pretty_print.lua   

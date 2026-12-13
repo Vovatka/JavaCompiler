@@ -8,7 +8,7 @@ return {
   on_print = function(value, type)
     count = count + 1
     if type == "bool" then
-      return string.format("[%d] %s", count, value and "истина" or "ложь")
+      return string.format("[%d] %s", count, value and "боб" or "не нормас")
     end
     return string.format("[%d] = %d", count, value)
   end,

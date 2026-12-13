@@ -8,7 +8,7 @@ class Main {
             System.out.println(f.fib(i));
             i = i + 1;
         }
-        System.out.println(f.fib(24));
+        System.out.println(f.fib(10));
         System.out.println(f.isEven(10));
     }
 }

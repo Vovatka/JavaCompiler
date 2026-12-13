@@ -1,63 +1,44 @@
-# Compiler
+# Mini-Java + Lua-расширения
 
-Компилятор подмножества языка Java. Проект предназначен для сборки исходного кода и запуска тестов через скрипт автоматической проверки.
+Интерпретатор подмножества Java на C++17 (flex + bison). Поведение интерпретатора можно менять Lua-скриптами без перекомпиляции.
 
-## Что описывает грамматика
-
-- `program` - главный класс + список остальных классов;
-- `main_class` — класс с методом public static void main();
-- `class_declaration` — класс (extends временно не работает), содержит поля и методы;
--	`method_declaration` — метод с типом возврата, параметрами и телом;
--	операторы (`statement`): объявление переменной, присваивание, if/else, while, print, assert, return, вызов метода, блок { … };
-- выражения (`expr`): арифметика, сравнения, логика, индексация массива, .length, new, this, литералы, вызовы методов и обращения к полям.
-
-## Требования
-
-Для сборки и запуска проекта нужны:
-- `cmake`
-- `make`
-- `flex`
-- `bison`
-
-## Структура проекта
-
-![Граф зависимостей](graphviz/full_dependencies.png)
+Подробная документация: [`doc/LuaExtensions.docx`](doc/LuaExtensions.docx).
 
 ## Сборка
 
-Сборка выполняется из корня проекта следующими командами:
+Зависимости (Arch): `sudo pacman -S --needed base-devel cmake flex bison lua pkgconf`
 
 ```bash
-mkdir build && cd build && cmake .. && make -j && cd ..
+cmake -S . -B build
+cmake --build build -j
 ```
 
-После успешной сборки исполняемый файл будет находиться в `build/Compiler`, а запуск производится с указанием входного и выходного файлов:
+Если после обновления кода сборка падает на `FlexLexer` / `yyFlexLexer`, удалите старые сгенерированные файлы:
+`rm -rf build scanner.cpp parser.cpp location.hh parser.gv` и соберите заново.
+
+## Запуск
 
 ```bash
-./build/Compiler input out
+./build/Compiler examples/fib.minijava out                                         # без расширений
+./build/Compiler examples/fib.minijava out --ext scripts/pretty_print.lua          # с расширением
+./build/Compiler examples/fib.minijava out --ext scripts/pretty_print.lua --watch  # с перезапуском при правках
+./run_all_test.sh                                                                   # тесты
 ```
 
-## Запуск тестов
+`out` — файл, куда печатается дерево разбора. Расширения — в `scripts/`.
 
-Для запуска всех тестов используйте скрипт:
+## Docker
 
 ```bash
-./run_all_tests.sh
+docker compose up --build
 ```
 
-Скрипт последовательно запускает весь набор тестов проекта и выводит результаты проверки в консоль.
+Запускает `examples/fib.minijava` с `scripts/pretty_print.lua` в режиме `--watch`; правки в `scripts/` и `examples/` видны без пересборки.
 
-## Структура запуска
+## Что поменять, чтобы увидеть изменение
 
-Типичный рабочий цикл выглядит так:
-1. Собрать проект.
-2. Запустить компилятор на нужном входном файле.
-3. Проверить корректность работы через `run_all_tests.sh`.
+Запустите с `--watch`, поменяйте формат строки в `scripts/pretty_print.lua` и сохраните: программа сразу перезапустится с новым выводом.
 
-## Пример
+## Как загружается расширение
 
-```bash
-mkdir build && cd build && cmake .. && make -j && cd ..
-./build/Compiler mini-java out
-./run_all_tests.sh
-```
+Каждый `.lua`-файл загружается в отдельный `lua_State` (`luaL_loadfile` + `lua_pcall`) и возвращает таблицу хуков. Интерпретатор вызывает их через `lua_pcall` перед/после вызова метода и перед печатью (`Extensions/ExtensionManager.cpp`, `Visitors/ExecuteVisitor.cpp`). Подробно — в документации.
