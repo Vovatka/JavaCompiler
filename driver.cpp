@@ -29,7 +29,7 @@ void Driver::print_tree(const std::string &filename) const
     program->Accept(&visitor);
 }
 
-int Driver::run()
+int Driver::run(ExtensionManager *ext)
 {
     SymbolTreeVisitor scope_visitor = SymbolTreeVisitor();
     try
@@ -44,7 +44,24 @@ int Driver::run()
 
     std::cout << "Symbol tree built" << std::endl;
 
-    ExecuteVisitor interpreter;
-    program->Accept(&interpreter);
+    if (ext != nullptr)
+    {
+        ext->ResetRun();
+        ext->OnStart(file);
+    }
+    ExecuteVisitor interpreter(ext);
+    try
+    {
+        program->Accept(&interpreter);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "Runtime error: " << e.what() << std::endl;
+        if (ext != nullptr)
+            ext->OnFinish(false, e.what());
+        return 1;
+    }
+    if (ext != nullptr)
+        ext->OnFinish(true, "");
     return 0;
 }

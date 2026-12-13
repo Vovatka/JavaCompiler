@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "Extensions/ExtensionManager.h"
 #include "Visitors/PrintVisitor.h"
 #include "Visitors/SymbolTreeVisitor.h"
 #include "parser.hpp"
@@ -29,5 +30,6 @@ class Driver
 
     Program *program = nullptr;
     void print_tree(const std::string &filename) const;
-    int run();
+    // ext может быть nullptr — запуск без расширений.
+    int run(ExtensionManager *ext = nullptr);
 };

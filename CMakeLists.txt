@@ -13,6 +13,9 @@ set(
 )
 
 find_package(FLEX REQUIRED)
+find_package(PkgConfig REQUIRED)
+# Lua 5.4 — встраиваемый язык расширений (пакет liblua5.4-dev).
+pkg_check_modules(LUA REQUIRED IMPORTED_TARGET lua5.4)
 find_package(BISON REQUIRED)
 
 BISON_TARGET(
@@ -161,7 +164,10 @@ add_executable(
         Statements/LocalVarDeclaration.cpp
         Statements/LocalVarDeclaration.h
         Visitors/ExecuteVisitor.cpp
-        Visitors/ExecuteVisitor.h)
+        Visitors/ExecuteVisitor.h
+        Extensions/ExtensionManager.cpp
+        Extensions/ExtensionManager.h)
 
 target_include_directories(Compiler PRIVATE ${JavaCompiler_SOURCE_DIR})
+target_link_libraries(Compiler PRIVATE PkgConfig::LUA)
 
