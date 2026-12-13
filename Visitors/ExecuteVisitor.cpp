@@ -1,5 +1,7 @@
 #include "ExecuteVisitor.h"
 #include "Elements.h"
+#include <Symbols/STClass.h>
+#include <Symbols/STMethod.h>
 
 void ExecuteVisitor::Visit(Program *program)
 {
@@ -103,16 +105,25 @@ void ExecuteVisitor::Visit(FormalsList *formals_list)
 
 void ExecuteVisitor::Visit(Print *statement)
 {
-    if (statement->expr->GetType() == Type("int"))
+    auto type = statement->expr->GetType();
+    if (type != Type("int") && type != Type("bool"))
+        return;
+    statement->expr->Accept(this);
+    if (ext_ != nullptr)
     {
-        statement->expr->Accept(this);
+        // Расширение может заменить то, что будет напечатано.
+        auto text = ext_->OnPrint(rax_, type.type_name);
+        CheckAbort();
+        if (text)
+        {
+            std::cout << *text << "\n";
+            return;
+        }
+    }
+    if (type == Type("int"))
         std::cout << rax_->GetInt() << "\n";
-    }
-    if (statement->expr->GetType() == Type("bool"))
-    {
-        statement->expr->Accept(this);
+    else
         std::cout << (rax_->GetBool() ? "True" : "False") << "\n";
-    }
 }
 
 void ExecuteVisitor::Visit(ExpressionList *statement)
@@ -322,6 +333,9 @@ void ExecuteVisitor::Visit(Return *statement)
 
 void ExecuteVisitor::Visit(MethodInvocation *statement)
 {
+    size_t args_count = statement->arguments == nullptr
+                            ? 0
+                            : statement->arguments->expressions.size();
     if (statement->arguments != nullptr)
     {
         for (auto expr : statement->arguments->expressions)
@@ -334,21 +348,60 @@ void ExecuteVisitor::Visit(MethodInvocation *statement)
     stack_.push_back(rax_);
     // Remember where this call's frame begins so we can unwind it afterwards.
     size_t frame_base = stack_.size();
-    frame_pointer.push(stack_.size());
     auto type = statement->class_expr->GetType();
-    statement->GetScope()
-        ->GetClassByName(type.type_name)
-        ->FindMethodByName(statement->method_name)
-        ->method_body->Accept(this);
+    const STMethod *method = statement->GetScope()
+                                 ->GetClassByName(type.type_name)
+                                 ->FindMethodByName(statement->method_name);
+
+    // --- хук on_call: расширение видит вызов и может его подменить ---
+    CallInfo call;
+    if (ext_ != nullptr)
+    {
+        call.class_name = type.type_name;
+        call.method_name = statement->method_name;
+        call.depth = depth_;
+        call.line = static_cast<int>(statement->Statement::loc.begin.line);
+        for (size_t i = 0; i < args_count; ++i)
+            call.args.push_back(stack_[frame_base - 1 - args_count + i]);
+        for (const auto &arg : method->arguments)
+            call.arg_names.push_back(arg.GetName());
+
+        auto replaced = ext_->OnCall(call);
+        CheckAbort();
+        if (replaced)
+        {
+            // Тело метода не выполняется: результат дало расширение.
+            stack_.resize(frame_base - 1 - args_count);
+            rax_ = *replaced;
+            ext_->OnReturn(call, rax_);
+            CheckAbort();
+            return;
+        }
+    }
+
+    frame_pointer.push(stack_.size());
+    ++depth_;
+    method->method_body->Accept(this);
+    --depth_;
     frame_pointer.pop();
     returning_ = false;
     // The return value lives in rax_ (an independent shared_ptr), so it is
     // safe to drop the pushed arguments, `this`, and locals from the stack.
     // This keeps stack_ from growing without bound across (nested) calls.
-    stack_.resize(frame_base - 1 -
-                  (statement->arguments == nullptr
-                       ? 0
-                       : statement->arguments->expressions.size()));
+    stack_.resize(frame_base - 1 - args_count);
+
+    if (ext_ != nullptr)
+    {
+        ext_->OnReturn(call, rax_);
+        CheckAbort();
+    }
+}
+
+void ExecuteVisitor::CheckAbort() const
+{
+    if (ext_ != nullptr && ext_->AbortRequested())
+        throw std::runtime_error("остановлено расширением: " +
+                                 ext_->AbortMessage());
 }
 
 void ExecuteVisitor::Visit(LocalVarDeclaration *statement)

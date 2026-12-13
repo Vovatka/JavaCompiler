@@ -2,11 +2,15 @@
 #define JAVACOMPILER_EXECUTEVISITOR_H
 
 #include "Visitor.h"
+#include <Extensions/ExtensionManager.h>
 #include <Symbols/PhysicalVariable.h>
 
 class ExecuteVisitor : public Visitor
 {
   public:
+    // ext может быть nullptr — тогда интерпретатор работает без расширений.
+    explicit ExecuteVisitor(ExtensionManager *ext = nullptr) : ext_(ext) {}
+
     void Visit(Program *program) override;
 
     void Visit(MainClass *main_class) override;
@@ -90,6 +94,11 @@ class ExecuteVisitor : public Visitor
     void Visit(AllocExpression *expression) override;
 
   private:
+    // Если расширение вызвало minijava.abort(), прерываем программу.
+    void CheckAbort() const;
+
+    ExtensionManager *ext_ = nullptr;
+    int depth_ = 0;
     bool returning_ = false;
     std::stack<size_t> frame_pointer;
     PhysicalVariable::PtrType rax_;
